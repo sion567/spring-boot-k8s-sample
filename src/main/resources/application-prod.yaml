@@ -1,0 +1,6 @@
+spring:
+  datasource:
+    url: jdbc:mysql://prod-db-endpoint:3306/prod_db
+logging:
+  level:
+    root: INFO

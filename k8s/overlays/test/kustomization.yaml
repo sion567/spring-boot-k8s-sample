@@ -1,0 +1,31 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+  # 如果有测试环境特有的 Service 或 Ingress，写在这里
+
+# 1. 注入测试环境环境变量（覆盖 application.yaml）
+configMapGenerator:
+  - name: app-test-config
+    literals:
+      - SPRING_PROFILES_ACTIVE=test
+      - DB_HOST=mysql-service.test-env.svc.cluster.local
+      - DB_NAME=app_db
+
+# 2. 引用之前在 infrastructure 创建的密码 Secret
+# 注意：跨 Namespace 引用 Secret 较复杂，建议在当前 namespace 再定义一个指向它的 Secret 或直接定义
+secretGenerator:
+  - name: mysql-pass
+    type: Opaque
+    literals:
+      - password=test_db_password_123
+
+# 3. 这里的名称必须匹配 base/deployment.yaml 中的镜像名
+images:
+  - name: my-app-image       # 必须与 base/deployment.yaml 里的 image 字段完全一致
+    newName: my-spring-app   # 这里不要加 docker.io 前缀，K8s 会自动处理
+    newTag: "1.0"            # 确保是字符串格式的 "1.0"
+
+# 4. 强制所有资源进入 test-env 命名空间
+namespace: test-env

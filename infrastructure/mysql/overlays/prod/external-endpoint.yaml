@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql-service # 名称与 base 保持一致，应用无感知切换
+spec:
+  type: ExternalName
+  externalName: rm-xxx.mysql.rds.aliyuncs.com # 云数据库的外网或内网域名

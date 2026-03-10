@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: my-spring-app
+spec:
+  replicas: 1 # 默认 1 个副本
+  selector:
+    matchLabels:
+      app: my-spring-app
+  template:
+    metadata:
+      labels:
+        app: my-spring-app
+    spec:
+      containers:
+        - name: my-app
+          image: my-app-image # 占位符这里的名称需与 overlays 里的 images.name 一致
+          imagePullPolicy: IfNotPresent  # 强制优先读取 Minikube 本地镜像
+          ports:
+            - containerPort: 8080
+          # 通过环境变量将配置注入 Spring Boot
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: "test"
+            - name: SPRING_DATASOURCE_URL
+              value: "jdbc:mysql://$(DB_HOST):3306/$(DB_NAME)?useSSL=false"
+            - name: SPRING_DATASOURCE_USERNAME
+              value: "root"
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-pass
+                  key: password
+          # 预留资源限制，防止程序失控
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"

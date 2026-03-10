@@ -1,0 +1,23 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: my-app-prod
+spec:
+  replicas: 3
+  template:
+    spec:
+      containers:
+        - name: my-app
+          image: my-app:1.0.0-RELEASE
+          resources: # 生产环境必须设置资源限制
+            limits:
+              cpu: "1"
+              memory: "1Gi"
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: "prod"
+            - name: DB_PASSWORD # 从 Secret 读取密码
+              valueFrom:
+                secretKeyRef:
+                  name: db-secrets
+                  key: password

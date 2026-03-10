@@ -1,0 +1,14 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: my-app-test
+spec:
+  replicas: 2
+  template:
+    spec:
+      containers:
+        - name: my-app
+          image: my-app:1.0.0-RC
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: "test"

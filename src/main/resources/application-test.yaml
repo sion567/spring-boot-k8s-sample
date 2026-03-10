@@ -1,0 +1,52 @@
+spring:
+  config:
+    activate:
+      on-profile: test
+
+  datasource:
+    # 优先从环境变量 SPRING_DATASOURCE_URL 获取，否则使用默认的 K8s 内部域名
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://mysql-service.test-env.svc.cluster.local:3306/app_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai}
+    # 优先从环境变量 SPRING_DATASOURCE_USERNAME 获取，默认 root
+    username: ${SPRING_DATASOURCE_USERNAME:root}
+    # 优先从环境变量 SPRING_DATASOURCE_PASSWORD 获取，默认 password
+    password: ${SPRING_DATASOURCE_PASSWORD:password}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+# 必须开启，否则 K8s 的 Readiness/Liveness Probes 会检查失败导致 Pod 重启
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: always
+
+# 优雅停机，确保 K8s 在销毁 Pod 时能处理完剩余请求
+server:
+  shutdown: graceful
+
+logging:
+  level:
+    root: INFO
+    # 替换为你的项目包名，开启 DEBUG 方便在测试环境排查 SQL
+    com.example.demo: DEBUG
+  pattern:
+    # 移除文件输出，K8s 环境下仅输出到控制台（STDOUT）
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"

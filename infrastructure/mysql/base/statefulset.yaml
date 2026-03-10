@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name:  mysql # 必须与 base 中的 name 一致
+spec:
+  serviceName: "mysql-service"
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mysql
+  template:
+    metadata:
+      labels:
+        app: mysql
+    spec:
+      containers:
+        - name: mysql
+          # 限制资源，防止内存泄漏影响其他 Pod
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "512Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          image: mysql:8.0
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-pass
+                  key: password
+            - name: MYSQL_DATABASE
+              value: "app_db"
+          ports:
+            - containerPort: 3306
+          volumeMounts:
+            - name: init-scripts
+              mountPath: /docker-entrypoint-initdb.d # 自动执行初始化脚本
+            - name: mysql-data
+              mountPath: /var/lib/mysql
+      volumes:
+        - name: init-scripts
+          configMap:
+            name: mysql-init-config
+  volumeClaimTemplates: # 动态申请磁盘空间
+    - metadata:
+        name: mysql-data
+      spec:
+        accessModes: [ "ReadWriteOnce" ]
+        resources:
+          requests:
+            storage: 1Gi
